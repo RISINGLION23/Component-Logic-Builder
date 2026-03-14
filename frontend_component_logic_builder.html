@@ -1,0 +1,685 @@
+
+<style>
+  :root { --tab-h: 42px; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); font-size: 14px; }
+
+  .root { padding: 0 0 2rem; }
+
+  .hero { padding: 1.5rem 1.5rem 0; }
+  .hero h1 { font-size: 20px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+  .hero p { font-size: 13px; color: var(--color-text-secondary); }
+
+  .tab-bar { display: flex; gap: 2px; padding: 1rem 1.5rem 0; border-bottom: 0.5px solid var(--color-border-tertiary); overflow-x: auto; scrollbar-width: none; }
+  .tab-bar::-webkit-scrollbar { display: none; }
+  .tab-btn { flex-shrink: 0; padding: 8px 14px; font-size: 13px; font-weight: 400; border: none; background: none; cursor: pointer; color: var(--color-text-secondary); border-bottom: 2px solid transparent; margin-bottom: -0.5px; transition: color .15s, border-color .15s; white-space: nowrap; }
+  .tab-btn.active { color: var(--color-text-primary); border-bottom-color: var(--color-text-primary); font-weight: 500; }
+  .tab-btn:hover:not(.active) { color: var(--color-text-primary); }
+
+  .content { padding: 1.5rem; }
+
+  .section-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  .section-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+  @media (max-width: 600px) { .section-grid, .section-grid.three { grid-template-columns: 1fr; } }
+
+  .card { background: var(--color-background-secondary); border-radius: var(--border-radius-lg); padding: 1rem 1.1rem; }
+  .card-title { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; color: var(--color-text-secondary); margin-bottom: .7rem; }
+
+  .state-machine { width: 100%; overflow-x: auto; }
+
+  .flow-list { display: flex; flex-direction: column; gap: 6px; }
+  .flow-item { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; }
+  .flow-dot { flex-shrink: 0; width: 7px; height: 7px; border-radius: 50%; margin-top: 4px; }
+  .dot-blue { background: #378ADD; }
+  .dot-teal { background: #1D9E75; }
+  .dot-amber { background: #BA7517; }
+  .dot-red { background: #E24B4A; }
+  .dot-purple { background: #7F77DD; }
+  .dot-gray { background: #888780; }
+
+  .code-block { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: .75rem 1rem; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.6; color: var(--color-text-primary); overflow-x: auto; white-space: pre; }
+
+  .badge { display: inline-block; font-size: 10.5px; font-weight: 500; padding: 2px 8px; border-radius: 20px; }
+  .badge-blue { background: var(--color-background-info); color: var(--color-text-info); }
+  .badge-red { background: var(--color-background-danger); color: var(--color-text-danger); }
+  .badge-green { background: var(--color-background-success); color: var(--color-text-success); }
+  .badge-amber { background: var(--color-background-warning); color: var(--color-text-warning); }
+
+  .edge-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .edge-item { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 7px 10px; font-size: 12px; }
+  .edge-label { font-weight: 500; font-size: 11px; color: var(--color-text-secondary); margin-bottom: 2px; }
+
+  .state-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: .6rem; }
+  .state-pill { font-size: 11.5px; padding: 3px 10px; border-radius: 20px; font-weight: 500; }
+  .sp-idle { background: #F1EFE8; color: #444441; }
+  .sp-active { background: #E6F1FB; color: #0C447C; }
+  .sp-loading { background: #FAEEDA; color: #633806; }
+  .sp-error { background: #FCEBEB; color: #791F1F; }
+  .sp-success { background: #EAF3DE; color: #27500A; }
+  .sp-disabled { background: #F1EFE8; color: #888780; }
+
+  .sep { height: 0.5px; background: var(--color-border-tertiary); margin: 1rem 0; }
+
+  .section-label { font-size: 15px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 1rem; margin-top: .5rem; }
+
+  .hidden { display: none; }
+
+  svg text { font-family: var(--font-sans); }
+</style>
+
+<div class="root">
+  <div class="hero">
+    <h1>Component Logic Builder</h1>
+    <p>State machines · Data flows · Error handling · Edge cases · React structure</p>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('form')">Multi-step form</button>
+    <button class="tab-btn" onclick="switchTab('pricing')">Pricing calculator</button>
+    <button class="tab-btn" onclick="switchTab('search')">Search & filters</button>
+    <button class="tab-btn" onclick="switchTab('dashboard')">User dashboard</button>
+    <button class="tab-btn" onclick="switchTab('auth')">Auth flow</button>
+  </div>
+
+  <!-- ======================== FORM ======================== -->
+  <div id="tab-form" class="content">
+    <div class="section-label">Multi-step form</div>
+    <div class="state-row">
+      <span class="state-pill sp-idle">idle</span>
+      <span class="state-pill sp-active">filling</span>
+      <span class="state-pill sp-loading">validating</span>
+      <span class="state-pill sp-error">error</span>
+      <span class="state-pill sp-success">submitted</span>
+      <span class="state-pill sp-disabled">locked</span>
+    </div>
+
+    <div class="section-grid">
+      <div class="card">
+        <div class="card-title">State machine</div>
+        <svg width="100%" viewBox="0 0 300 280">
+          <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+          <!-- nodes -->
+          <rect x="100" y="10" width="100" height="34" rx="8" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="0.5"/>
+          <text x="150" y="27" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#444441">idle</text>
+          <rect x="100" y="68" width="100" height="34" rx="8" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+          <text x="150" y="85" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#0C447C">filling</text>
+          <rect x="100" y="126" width="100" height="34" rx="8" fill="#FAEEDA" stroke="#FAC775" stroke-width="0.5"/>
+          <text x="150" y="143" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#633806">validating</text>
+          <rect x="10" y="184" width="100" height="34" rx="8" fill="#FCEBEB" stroke="#F09595" stroke-width="0.5"/>
+          <text x="60" y="201" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#791F1F">error</text>
+          <rect x="190" y="184" width="100" height="34" rx="8" fill="#EAF3DE" stroke="#97C459" stroke-width="0.5"/>
+          <text x="240" y="201" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#27500A">submitted</text>
+          <!-- arrows -->
+          <line x1="150" y1="44" x2="150" y2="66" stroke="#888780" stroke-width="1" marker-end="url(#a)"/>
+          <line x1="150" y1="102" x2="150" y2="124" stroke="#888780" stroke-width="1" marker-end="url(#a)"/>
+          <line x1="120" y1="160" x2="65" y2="182" stroke="#E24B4A" stroke-width="1" marker-end="url(#a)"/>
+          <line x1="180" y1="160" x2="235" y2="182" stroke="#1D9E75" stroke-width="1" marker-end="url(#a)"/>
+          <path d="M60 184 Q60 155 100 143" fill="none" stroke="#E24B4A" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#a)"/>
+          <!-- labels -->
+          <text x="155" y="58" font-size="10" fill="#888780">start</text>
+          <text x="155" y="116" font-size="10" fill="#888780">next/submit</text>
+          <text x="82" y="172" font-size="10" fill="#E24B4A">fail</text>
+          <text x="188" y="172" font-size="10" fill="#1D9E75">pass</text>
+          <text x="10" y="168" font-size="10" fill="#E24B4A">retry</text>
+        </svg>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Data flow</div>
+        <div class="flow-list">
+          <div class="flow-item"><div class="flow-dot dot-blue"></div><div><strong style="font-size:12px">Props in:</strong><br><span style="color:var(--color-text-secondary);font-size:12px">steps[], initialValues, onSubmit(data), onStepChange(n)</span></div></div>
+          <div class="flow-item"><div class="flow-dot dot-teal"></div><div><strong style="font-size:12px">State:</strong><br><span style="color:var(--color-text-secondary);font-size:12px">currentStep, formData, errors, touched, isSubmitting, status</span></div></div>
+          <div class="flow-item"><div class="flow-dot dot-amber"></div><div><strong style="font-size:12px">Events:</strong><br><span style="color:var(--color-text-secondary);font-size:12px">onChange → validate field, onNext → validate step, onBack → no validation, onSubmit → async call</span></div></div>
+          <div class="flow-item"><div class="flow-dot dot-purple"></div><div><strong style="font-size:12px">API:</strong><br><span style="color:var(--color-text-secondary);font-size:12px">POST /submit, optional GET /draft, PUT /autosave</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-grid three">
+      <div class="card">
+        <div class="card-title">Error handling</div>
+        <div class="flow-list">
+          <div class="flow-item"><div class="flow-dot dot-red"></div><div style="font-size:12px">Field-level: inline below input, clear on change</div></div>
+          <div class="flow-item"><div class="flow-dot dot-red"></div><div style="font-size:12px">Step-level: block advance, show summary</div></div>
+          <div class="flow-item"><div class="flow-dot dot-red"></div><div style="font-size:12px">API error: toast + re-enable submit btn</div></div>
+          <div class="flow-item"><div class="flow-dot dot-red"></div><div style="font-size:12px">Network timeout: retry with backoff</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Loading / empty states</div>
+        <div class="flow-list">
+          <div class="flow-item"><div class="flow-dot dot-amber"></div><div style="font-size:12px">Submit: spinner on button, lock all fields</div></div>
+          <div class="flow-item"><div class="flow-dot dot-amber"></div><div style="font-size:12px">Draft restore: skeleton on mount</div></div>
+          <div class="flow-item"><div class="flow-dot dot-gray"></div><div style="font-size:12px">Empty: show placeholder text in optional fields</div></div>
+          <div class="flow-item"><div class="flow-dot dot-teal"></div><div style="font-size:12px">Success: transition to confirmation screen</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Edge cases</div>
+        <div class="edge-grid">
+          <div class="edge-item"><div class="edge-label">Browser back</div>Intercept + confirm dialog</div>
+          <div class="edge-item"><div class="edge-label">Tab close</div>beforeunload if dirty</div>
+          <div class="edge-item"><div class="edge-label">Duplicate submit</div>Disable btn on first click</div>
+          <div class="edge-item"><div class="edge-label">Step skip</div>Guard with completed[]</div>
+          <div class="edge-item"><div class="edge-label">Async validation</div>Debounce 400ms, cancel stale</div>
+          <div class="edge-item"><div class="edge-label">Partial data</div>Persist to sessionStorage</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">React structure</div>
+      <div class="code-block">// MultiStepForm.tsx
+const MultiStepForm = ({ steps, onSubmit }) => {
+  const [state, dispatch] = useReducer(formReducer, initialState);
+  const { currentStep, formData, errors, status } = state;
+
+  const currentStepConfig = steps[currentStep];
+  const isLastStep = currentStep === steps.length - 1;
+
+  const handleNext = async () => {
+    const stepErrors = await validateStep(currentStepConfig.fields, formData);
+    if (Object.keys(stepErrors).length) return dispatch({ type: 'SET_ERRORS', errors: stepErrors });
+    dispatch({ type: 'NEXT_STEP' });
+  };
+
+  return (
+    &lt;FormProvider value={{ formData, errors, dispatch }}&gt;
+      &lt;ProgressBar current={currentStep} total={steps.length} /&gt;
+      &lt;StepRenderer config={currentStepConfig} /&gt;
+      &lt;StepNavigation
+        onBack={() => dispatch({ type: 'PREV_STEP' })}
+        onNext={isLastStep ? handleSubmit : handleNext}
+        isFirst={currentStep === 0}
+        isLast={isLastStep}
+        isSubmitting={status === 'submitting'}
+      /&gt;
+    &lt;/FormProvider&gt;
+  );
+};</div>
+    </div>
+  </div>
+
+  <!-- ======================== PRICING ======================== -->
+  <div id="tab-pricing" class="content hidden">
+    <div class="section-label">Dynamic pricing calculator</div>
+    <div class="state-row">
+      <span class="state-pill sp-idle">init</span>
+      <span class="state-pill sp-active">computing</span>
+      <span class="state-pill sp-success">priced</span>
+      <span class="state-pill sp-loading">fetching</span>
+      <span class="state-pill sp-error">stale</span>
+    </div>
+
+    <div class="section-grid">
+      <div class="card">
+        <div class="card-title">State machine</div>
+        <svg width="100%" viewBox="0 0 300 240">
+          <defs><marker id="a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+          <rect x="100" y="10" width="100" height="34" rx="8" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="0.5"/>
+          <text x="150" y="27" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#444441">init</text>
+          <rect x="100" y="70" width="100" height="34" rx="8" fill="#FAEEDA" stroke="#FAC775" stroke-width="0.5"/>
+          <text x="150" y="87" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#633806">computing</text>
+          <rect x="100" y="130" width="100" height="34" rx="8" fill="#EAF3DE" stroke="#97C459" stroke-width="0.5"/>
+          <text x="150" y="147" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#27500A">priced</text>
+          <rect x="10" y="190" width="100" height="34" rx="8" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+          <text x="60" y="207" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#0C447C">fetching</text>
+          <rect x="190" y="190" width="100" height="34" rx="8" fill="#FCEBEB" stroke="#F09595" stroke-width="0.5"/>
+          <text x="240" y="207" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#791F1F">stale</text>
+          <line x1="150" y1="44" x2="150" y2="68" stroke="#888780" stroke-width="1" marker-end="url(#a2)"/>
+          <line x1="150" y1="104" x2="150" y2="128" stroke="#888780" stroke-width="1" marker-end="url(#a2)"/>
+          <line x1="120" y1="164" x2="65" y2="188" stroke="#378ADD" stroke-width="1" marker-end="url(#a2)"/>
+          <line x1="180" y1="164" x2="235" y2="188" stroke="#E24B4A" stroke-width="1" marker-end="url(#a2)"/>
+          <path d="M60 190 Q35 150 100 87" fill="none" stroke="#378ADD" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#a2)"/>
+          <text x="155" y="116" font-size="10" fill="#888780">resolved</text>
+          <text x="75" y="174" font-size="10" fill="#378ADD">needs API</text>
+          <text x="178" y="174" font-size="10" fill="#E24B4A">stale rules</text>
+        </svg>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Data flow</div>
+        <div class="flow-list">
+          <div class="flow-item"><div class="flow-dot dot-blue"></div><div><strong style="font-size:12px">Inputs:</strong><br><span style="color:var(--color-text-secondary);font-size:12px">quantity, tier, addons[], currency, couponCode</span></div></div>
+          <div class="flow-item"><div class="flow-dot dot-teal"></div><div><strong style="font-size:12px">Derived state:</strong><br><span style="color:var(--color-text-secondary);font-size:12px">subtotal, discount, tax, total — all useMemo()</span></div></div>
+          <div class="flow-item"><div class="flow-dot dot-amber"></div><div><strong style="font-size:12px">Events:</strong><br><span style="color:var(--color-text-secondary);font-size:12px">onInputChange → debounce → recompute → re-render breakdown</span></div></div>
+          <div class="flow-item"><div class="flow-dot dot-purple"></div><div><strong style="font-size:12px">API:</strong><br><span style="color:var(--color-text-secondary);font-size:12px">GET /pricing-rules, POST /validate-coupon, GET /tax-rate?region=</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-grid three">
+      <div class="card">
+        <div class="card-title">Error handling</div>
+        <div class="flow-list">
+          <div class="flow-item"><div class="flow-dot dot-red"></div><div style="font-size:12px">Invalid coupon: show inline rejection</div></div>
+          <div class="flow-item"><div class="flow-dot dot-red"></div><div style="font-size:12px">Pricing API down: show cached price + warning</div></div>
+          <div class="flow-item"><div class="flow-dot dot-red"></div><div style="font-size:12px">Qty out of range: clamp + tooltip</div></div>
+          <div class="flow-item"><div class="flow-dot dot-amber"></div><div style="font-size:12px">Stale rules: show refresh banner</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Loading / empty states</div>
+        <div class="flow-list">
+          <div class="flow-item"><div class="flow-dot dot-amber"></div><div style="font-size:12px">Rules fetch: skeleton on price breakdown</div></div>
+          <div class="flow-item"><div class="flow-dot dot-amber"></div><div style="font-size:12px">Coupon validate: spinner in input suffix</div></div>
+          <div class="flow-item"><div class="flow-dot dot-gray"></div><div style="font-size:12px">No addons selected: show "0 selected" state</div></div>
+          <div class="flow-item"><div class="flow-dot dot-blue"></div><div style="font-size:12px">Real-time: optimistic update, then confirm</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Edge cases</div>
+        <div class="edge-grid">
+          <div class="edge-item"><div class="edge-label">Currency change</div>Re-fetch tax rates</div>
+          <div class="edge-item"><div class="edge-label">Qty = 0</div>Disable checkout</div>
+          <div class="edge-item"><div class="edge-label">Coupon + addon</div>Stack order matters</div>
+          <div class="edge-item"><div class="edge-label">Free tier</div>Show $0, hide tax</div>
+          <div class="edge-item"><div class="edge-label">Rounding</div>Always Math.ceil tax</div>
+          <div class="edge-item"><div class="edge-label">Rapid change</div>Cancel in-flight requests</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">React structure</div>
+      <div class="code-block">// PricingCalculator.tsx
+const PricingCalculator = ({ pricingRules, onCheckout }) => {
+  const [inputs, setInputs] = useState({ qty: 1, tier: 'pro', addons: [], coupon: '' });
+  const { data: taxRate } = useQuery(['tax', inputs.currency], fetchTaxRate);
+
+  const breakdown = useMemo(() => computeBreakdown(inputs, pricingRules, taxRate), [inputs, pricingRules, taxRate]);
+
+  // Debounced coupon validation
+  const validateCoupon = useDebounce(async (code) => {
+    const result = await api.validateCoupon(code);
+    setInputs(p => ({ ...p, discount: result.discount }));
+  }, 400);
+
+  return (
+    &lt;&gt;
+      &lt;InputPanel inputs={inputs} onChange={(k, v) => setInputs(p => ({ ...p, [k]: v }))} /&gt;
+      &lt;CouponInput onValidate={validateCoupon} /&gt;
+      &lt;PriceBreakdown breakdown={breakdown} loading={!pricingRules} /&gt;
+      &lt;CheckoutButton total={breakdown.total} onClick={() => onCheckout(inputs)} /&gt;
+    &lt;/&gt;
+  );
+};</div>
+    </div>
+  </div>
+
+  <!-- ======================== SEARCH ======================== -->
+  <div id="tab-search" class="content hidden">
+    <div class="section-label">Search with filters</div>
+    <div class="state-row">
+      <span class="state-pill sp-idle">idle</span>
+      <span class="state-pill sp-loading">searching</span>
+      <span class="state-pill sp-success">results</span>
+      <span class="state-pill sp-error">error</span>
+      <span class="state-pill sp-disabled">empty</span>
+    </div>
+
+    <div class="section-grid">
+      <div class="card">
+        <div class="card-title">State machine</div>
+        <svg width="100%" viewBox="0 0 300 260">
+          <defs><marker id="a3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+          <rect x="100" y="10" width="100" height="34" rx="8" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="0.5"/>
+          <text x="150" y="27" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#444441">idle</text>
+          <rect x="100" y="70" width="100" height="34" rx="8" fill="#FAEEDA" stroke="#FAC775" stroke-width="0.5"/>
+          <text x="150" y="87" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#633806">searching</text>
+          <rect x="100" y="130" width="100" height="34" rx="8" fill="#EAF3DE" stroke="#97C459" stroke-width="0.5"/>
+          <text x="150" y="147" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#27500A">results</text>
+          <rect x="10" y="200" width="90" height="34" rx="8" fill="#FCEBEB" stroke="#F09595" stroke-width="0.5"/>
+          <text x="55" y="217" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#791F1F">error</text>
+          <rect x="200" y="200" width="90" height="34" rx="8" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="0.5"/>
+          <text x="245" y="217" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#888780">empty</text>
+          <line x1="150" y1="44" x2="150" y2="68" stroke="#888780" stroke-width="1" marker-end="url(#a3)"/>
+          <line x1="150" y1="104" x2="150" y2="128" stroke="#888780" stroke-width="1" marker-end="url(#a3)"/>
+          <line x1="115" y1="164" x2="60" y2="198" stroke="#E24B4A" stroke-width="1" marker-end="url(#a3)"/>
+          <line x1="185" y1="164" x2="240" y2="198" stroke="#888780" stroke-width="1" marker-end="url(#a3)"/>
+          <path d="M55 200 Q30 155 100 87" fill="none" stroke="#E24B4A" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#a3)"/>
+          <path d="M245 200 Q275 155 200 87" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#a3)"/>
+          <text x="155" y="58" font-size="10" fill="#888780">type/filter</text>
+          <text x="155" y="116" font-size="10" fill="#888780">response</text>
+          <text x="65" y="184" font-size="10" fill="#E24B4A">API fail</text>
+          <text x="162" y="184" font-size="10" fill="#888780">0 results</text>
+        </svg>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Data flow</div>
+        <div class="flow-list">
+          <div class="flow-item"><div class="flow-dot dot-blue"></div><div><strong style="font-size:12px">URL params (source of truth):</strong><br><span style="color:var(--color-text-secondary);font-size:12px">q, filters{}, sort, page, pageSize — synced via useSearchParams</span></div></div>
+          <div class="flow-item"><div class="flow-dot dot-teal"></div><div><strong style="font-size:12px">State:</strong><br><span style="color:var(--color-text-secondary);font-size:12px">results[], total, facets{}, status, selectedFilters{}</span></div></div>
+          <div class="flow-item"><div class="flow-dot dot-amber"></div><div><strong style="font-size:12px">Events:</strong><br><span style="color:var(--color-text-secondary);font-size:12px">onQueryChange → debounce 300ms → fetch, onFilterChange → immediate fetch, onSort → reset page</span></div></div>
+          <div class="flow-item"><div class="flow-dot dot-purple"></div><div><strong style="font-size:12px">API:</strong><br><span style="color:var(--color-text-secondary);font-size:12px">GET /search?q=&filters=&sort=&page=&size= → {results, total, facets}</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-grid three">
+      <div class="card">
+        <div class="card-title">Error handling</div>
+        <div class="flow-list">
+          <div class="flow-item"><div class="flow-dot dot-red"></div><div style="font-size:12px">Network fail: show last results + retry btn</div></div>
+          <div class="flow-item"><div class="flow-dot dot-red"></div><div style="font-size:12px">500 error: clear results, show error state</div></div>
+          <div class="flow-item"><div class="flow-dot dot-amber"></div><div style="font-size:12px">Timeout: cancel + show "search slow" msg</div></div>
+          <div class="flow-item"><div class="flow-dot dot-gray"></div><div style="font-size:12px">Bad filter combo: show suggestion</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Loading / empty states</div>
+        <div class="flow-list">
+          <div class="flow-item"><div class="flow-dot dot-amber"></div><div style="font-size:12px">Loading: skeleton cards (match result layout)</div></div>
+          <div class="flow-item"><div class="flow-dot dot-amber"></div><div style="font-size:12px">Refetching: keep old results, dim + progress bar</div></div>
+          <div class="flow-item"><div class="flow-dot dot-gray"></div><div style="font-size:12px">Zero results: suggest clearing filters</div></div>
+          <div class="flow-item"><div class="flow-dot dot-gray"></div><div style="font-size:12px">Empty query: show recent/trending</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Edge cases</div>
+        <div class="edge-grid">
+          <div class="edge-item"><div class="edge-label">Race condition</div>AbortController per request</div>
+          <div class="edge-item"><div class="edge-label">Filter reset</div>Also reset to page 1</div>
+          <div class="edge-item"><div class="edge-label">Sort change</div>Reset page, keep filters</div>
+          <div class="edge-item"><div class="edge-label">URL share</div>All state in URL params</div>
+          <div class="edge-item"><div class="edge-label">Special chars</div>Encode query params</div>
+          <div class="edge-item"><div class="edge-label">Back button</div>Restore from URL history</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">React structure</div>
+      <div class="code-block">// SearchPage.tsx — URL as single source of truth
+const SearchPage = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const query = searchParams.get('q') ?? '';
+  const filters = parseFilters(searchParams);
+  const page = Number(searchParams.get('page') ?? 1);
+
+  const { data, isFetching, error } = useQuery(
+    ['search', query, filters, page],
+    ({ signal }) => api.search({ query, filters, page }, signal),
+    { keepPreviousData: true, staleTime: 30_000 }
+  );
+
+  const updateQuery = useDebounce((q) => {
+    setSearchParams(p => { p.set('q', q); p.set('page', '1'); return p; });
+  }, 300);
+
+  return (
+    &lt;SearchLayout&gt;
+      &lt;SearchBar value={query} onChange={updateQuery} loading={isFetching} /&gt;
+      &lt;FacetPanel facets={data?.facets} filters={filters} onFilterChange={applyFilter} /&gt;
+      &lt;SortBar sort={searchParams.get('sort')} total={data?.total} /&gt;
+      &lt;ResultsGrid results={data?.results} loading={!data} /&gt;
+      &lt;Pagination page={page} total={data?.total} pageSize={20} /&gt;
+    &lt;/SearchLayout&gt;
+  );
+};</div>
+    </div>
+  </div>
+
+  <!-- ======================== DASHBOARD ======================== -->
+  <div id="tab-dashboard" class="content hidden">
+    <div class="section-label">User dashboard</div>
+    <div class="state-row">
+      <span class="state-pill sp-loading">loading</span>
+      <span class="state-pill sp-success">ready</span>
+      <span class="state-pill sp-active">editing</span>
+      <span class="state-pill sp-error">error</span>
+      <span class="state-pill sp-disabled">stale</span>
+    </div>
+
+    <div class="section-grid">
+      <div class="card">
+        <div class="card-title">State machine (CRUD widget)</div>
+        <svg width="100%" viewBox="0 0 300 270">
+          <defs><marker id="a4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+          <rect x="100" y="10" width="100" height="34" rx="8" fill="#FAEEDA" stroke="#FAC775" stroke-width="0.5"/>
+          <text x="150" y="27" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#633806">loading</text>
+          <rect x="100" y="68" width="100" height="34" rx="8" fill="#EAF3DE" stroke="#97C459" stroke-width="0.5"/>
+          <text x="150" y="85" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#27500A">ready</text>
+          <rect x="10" y="130" width="90" height="34" rx="8" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+          <text x="55" y="147" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#0C447C">editing</text>
+          <rect x="200" y="130" width="90" height="34" rx="8" fill="#FCEBEB" stroke="#F09595" stroke-width="0.5"/>
+          <text x="245" y="147" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#791F1F">deleting</text>
+          <rect x="100" y="200" width="100" height="34" rx="8" fill="#FCEBEB" stroke="#F09595" stroke-width="0.5"/>
+          <text x="150" y="217" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#791F1F">error</text>
+          <line x1="150" y1="44" x2="150" y2="66" stroke="#888780" stroke-width="1" marker-end="url(#a4)"/>
+          <line x1="120" y1="102" x2="60" y2="128" stroke="#378ADD" stroke-width="1" marker-end="url(#a4)"/>
+          <line x1="180" y1="102" x2="240" y2="128" stroke="#E24B4A" stroke-width="1" marker-end="url(#a4)"/>
+          <path d="M55 164 Q55 185 100 217" fill="none" stroke="#888780" stroke-width="1" marker-end="url(#a4)"/>
+          <path d="M245 164 Q245 185 200 217" fill="none" stroke="#888780" stroke-width="1" marker-end="url(#a4)"/>
+          <path d="M55 130 Q55 85 100 85" fill="none" stroke="#378ADD" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#a4)"/>
+          <text x="62" y="116" font-size="10" fill="#888780">edit</text>
+          <text x="172" y="116" font-size="10" fill="#888780">delete</text>
+          <text x="16" y="118" font-size="10" fill="#378ADD">saved</text>
+        </svg>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Data flow</div>
+        <div class="flow-list">
+          <div class="flow-item"><div class="flow-dot dot-blue"></div><div><strong style="font-size:12px">Widgets (independent):</strong><br><span style="color:var(--color-text-secondary);font-size:12px">Each widget has its own query key, loading state, and error boundary</span></div></div>
+          <div class="flow-item"><div class="flow-dot dot-teal"></div><div><strong style="font-size:12px">Viz data flow:</strong><br><span style="color:var(--color-text-secondary);font-size:12px">raw API data → transform → chart-ready format → render</span></div></div>
+          <div class="flow-item"><div class="flow-dot dot-amber"></div><div><strong style="font-size:12px">CRUD events:</strong><br><span style="color:var(--color-text-secondary);font-size:12px">optimistic update → API call → confirm/rollback</span></div></div>
+          <div class="flow-item"><div class="flow-dot dot-purple"></div><div><strong style="font-size:12px">API:</strong><br><span style="color:var(--color-text-secondary);font-size:12px">GET /metrics, GET/POST/PUT/DELETE /items, WS for live data</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-grid three">
+      <div class="card">
+        <div class="card-title">Error handling</div>
+        <div class="flow-list">
+          <div class="flow-item"><div class="flow-dot dot-red"></div><div style="font-size:12px">Per-widget error boundaries, not page-level</div></div>
+          <div class="flow-item"><div class="flow-dot dot-red"></div><div style="font-size:12px">CRUD fail: rollback optimistic update, toast</div></div>
+          <div class="flow-item"><div class="flow-dot dot-amber"></div><div style="font-size:12px">Stale data: show "as of X mins ago" badge</div></div>
+          <div class="flow-item"><div class="flow-dot dot-red"></div><div style="font-size:12px">Chart error: fallback to data table</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Loading / empty states</div>
+        <div class="flow-list">
+          <div class="flow-item"><div class="flow-dot dot-amber"></div><div style="font-size:12px">Initial load: skeleton matching widget layout</div></div>
+          <div class="flow-item"><div class="flow-dot dot-amber"></div><div style="font-size:12px">Background refetch: subtle pulse, no flicker</div></div>
+          <div class="flow-item"><div class="flow-dot dot-gray"></div><div style="font-size:12px">Empty list: onboarding CTA, not blank state</div></div>
+          <div class="flow-item"><div class="flow-dot dot-gray"></div><div style="font-size:12px">No data range: "No activity in this period"</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Edge cases</div>
+        <div class="edge-grid">
+          <div class="edge-item"><div class="edge-label">Concurrent edit</div>Conflict detect on save</div>
+          <div class="edge-item"><div class="edge-label">Delete confirm</div>Soft delete + undo</div>
+          <div class="edge-item"><div class="edge-label">Offline</div>Queue mutations</div>
+          <div class="edge-item"><div class="edge-label">Large dataset</div>Virtualized list</div>
+          <div class="edge-item"><div class="edge-label">Permissions</div>Hide/disable CRUD</div>
+          <div class="edge-item"><div class="edge-label">Tab focus</div>Re-fetch on focus</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">React structure</div>
+      <div class="code-block">// Dashboard.tsx — composable widget architecture
+const Dashboard = () => (
+  &lt;DashboardGrid&gt;
+    &lt;ErrorBoundary fallback={&lt;WidgetError /&gt;}&gt;
+      &lt;MetricsRow /&gt;          {/* KPI cards — own query */}
+    &lt;/ErrorBoundary&gt;
+
+    &lt;ErrorBoundary fallback={&lt;WidgetError /&gt;}&gt;
+      &lt;ActivityChart /&gt;        {/* Recharts — own query */}
+    &lt;/ErrorBoundary&gt;
+
+    &lt;ErrorBoundary fallback={&lt;WidgetError /&gt;}&gt;
+      &lt;ItemsTable /&gt;           {/* CRUD — own query + mutations */}
+    &lt;/ErrorBoundary&gt;
+  &lt;/DashboardGrid&gt;
+);
+
+// ItemsTable — optimistic CRUD
+const ItemsTable = () => {
+  const qc = useQueryClient();
+  const { data } = useQuery(['items'], api.getItems);
+  const deleteMutation = useMutation(api.deleteItem, {
+    onMutate: async (id) => {
+      await qc.cancelQueries(['items']);
+      const prev = qc.getQueryData(['items']);
+      qc.setQueryData(['items'], old => old.filter(i => i.id !== id));
+      return { prev }; // rollback context
+    },
+    onError: (_, __, ctx) => qc.setQueryData(['items'], ctx.prev),
+    onSettled: () => qc.invalidateQueries(['items']),
+  });
+  return &lt;Table data={data} onDelete={deleteMutation.mutate} /&gt;;
+};</div>
+    </div>
+  </div>
+
+  <!-- ======================== AUTH ======================== -->
+  <div id="tab-auth" class="content hidden">
+    <div class="section-label">Auth flow</div>
+    <div class="state-row">
+      <span class="state-pill sp-idle">unauthenticated</span>
+      <span class="state-pill sp-loading">verifying</span>
+      <span class="state-pill sp-success">authenticated</span>
+      <span class="state-pill sp-error">failed</span>
+      <span class="state-pill sp-active">mfa-required</span>
+      <span class="state-pill sp-disabled">locked</span>
+    </div>
+
+    <div class="section-grid">
+      <div class="card">
+        <div class="card-title">State machine (login)</div>
+        <svg width="100%" viewBox="0 0 300 300">
+          <defs><marker id="a5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+          <rect x="80" y="10" width="140" height="34" rx="8" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="0.5"/>
+          <text x="150" y="27" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#444441">unauthenticated</text>
+          <rect x="85" y="68" width="130" height="34" rx="8" fill="#FAEEDA" stroke="#FAC775" stroke-width="0.5"/>
+          <text x="150" y="85" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#633806">verifying</text>
+          <rect x="10" y="130" width="100" height="34" rx="8" fill="#EAF3DE" stroke="#97C459" stroke-width="0.5"/>
+          <text x="60" y="147" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#27500A">authenticated</text>
+          <rect x="190" y="130" width="100" height="34" rx="8" fill="#EEEDFE" stroke="#AFA9EC" stroke-width="0.5"/>
+          <text x="240" y="147" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#3C3489">mfa required</text>
+          <rect x="10" y="200" width="90" height="34" rx="8" fill="#FCEBEB" stroke="#F09595" stroke-width="0.5"/>
+          <text x="55" y="217" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#791F1F">failed</text>
+          <rect x="200" y="200" width="90" height="34" rx="8" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="0.5"/>
+          <text x="245" y="217" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#888780">locked</text>
+          <line x1="150" y1="44" x2="150" y2="66" stroke="#888780" stroke-width="1" marker-end="url(#a5)"/>
+          <line x1="110" y1="102" x2="65" y2="128" stroke="#1D9E75" stroke-width="1" marker-end="url(#a5)"/>
+          <line x1="190" y1="102" x2="235" y2="128" stroke="#7F77DD" stroke-width="1" marker-end="url(#a5)"/>
+          <line x1="55" y1="164" x2="55" y2="198" stroke="#E24B4A" stroke-width="1" marker-end="url(#a5)"/>
+          <line x1="245" y1="164" x2="245" y2="198" stroke="#888780" stroke-width="1" marker-end="url(#a5)"/>
+          <path d="M55 200 Q30 155 85 85" fill="none" stroke="#E24B4A" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#a5)"/>
+          <text x="66" y="116" font-size="10" fill="#1D9E75">success</text>
+          <text x="164" y="116" font-size="10" fill="#7F77DD">mfa on</text>
+          <text x="60" y="190" font-size="10" fill="#E24B4A">bad creds</text>
+          <text x="214" y="190" font-size="10" fill="#888780">3x fail</text>
+          <text x="10" y="156" font-size="10" fill="#E24B4A">retry</text>
+        </svg>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Data flow</div>
+        <div class="flow-list">
+          <div class="flow-item"><div class="flow-dot dot-blue"></div><div><strong style="font-size:12px">Login props:</strong><br><span style="color:var(--color-text-secondary);font-size:12px">onSuccess(user), onError(err), redirectUrl, providers[]</span></div></div>
+          <div class="flow-item"><div class="flow-dot dot-teal"></div><div><strong style="font-size:12px">Auth context state:</strong><br><span style="color:var(--color-text-secondary);font-size:12px">user, token, status, expiresAt, refreshing</span></div></div>
+          <div class="flow-item"><div class="flow-dot dot-amber"></div><div><strong style="font-size:12px">Token lifecycle:</strong><br><span style="color:var(--color-text-secondary);font-size:12px">store in httpOnly cookie → silent refresh 5min before expiry → logout on 401</span></div></div>
+          <div class="flow-item"><div class="flow-dot dot-purple"></div><div><strong style="font-size:12px">API:</strong><br><span style="color:var(--color-text-secondary);font-size:12px">POST /login, POST /logout, POST /refresh, POST /reset-password, POST /mfa/verify</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-grid three">
+      <div class="card">
+        <div class="card-title">Error handling</div>
+        <div class="flow-list">
+          <div class="flow-item"><div class="flow-dot dot-red"></div><div style="font-size:12px">Wrong creds: generic "email or password incorrect"</div></div>
+          <div class="flow-item"><div class="flow-dot dot-red"></div><div style="font-size:12px">Account locked: show unlock/support link</div></div>
+          <div class="flow-item"><div class="flow-dot dot-red"></div><div style="font-size:12px">MFA fail: show attempts remaining</div></div>
+          <div class="flow-item"><div class="flow-dot dot-amber"></div><div style="font-size:12px">Token expire mid-session: silent refresh → retry</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Loading / empty states</div>
+        <div class="flow-list">
+          <div class="flow-item"><div class="flow-dot dot-amber"></div><div style="font-size:12px">Login submit: spinner, lock form</div></div>
+          <div class="flow-item"><div class="flow-dot dot-amber"></div><div style="font-size:12px">Page load: check token → redirect or show form</div></div>
+          <div class="flow-item"><div class="flow-dot dot-gray"></div><div style="font-size:12px">OAuth: loading screen during redirect</div></div>
+          <div class="flow-item"><div class="flow-dot dot-amber"></div><div style="font-size:12px">Reset email: "check your inbox" holding state</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Edge cases</div>
+        <div class="edge-grid">
+          <div class="edge-item"><div class="edge-label">Already authed</div>Redirect to dashboard</div>
+          <div class="edge-item"><div class="edge-label">Expired reset link</div>Show re-request option</div>
+          <div class="edge-item"><div class="edge-label">OAuth popup</div>Handle window close</div>
+          <div class="edge-item"><div class="edge-label">Multi-tab</div>Sync logout via storage event</div>
+          <div class="edge-item"><div class="edge-label">Email unverified</div>Resend CTA on login</div>
+          <div class="edge-item"><div class="edge-label">Caps lock on</div>Warn in password field</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">React structure</div>
+      <div class="code-block">// AuthProvider.tsx — token + refresh lifecycle
+const AuthProvider = ({ children }) => {
+  const [state, setState] = useState({ user: null, status: 'loading' });
+
+  useEffect(() => {
+    // Restore session on mount
+    api.getMe().then(user => setState({ user, status: 'authenticated' }))
+               .catch(() => setState({ user: null, status: 'unauthenticated' }));
+  }, []);
+
+  useEffect(() => {
+    if (!state.user) return;
+    // Silent token refresh 5min before expiry
+    const ms = (state.user.expiresAt - Date.now()) - 5 * 60 * 1000;
+    const t = setTimeout(() => api.refresh().then(u => setState(p => ({ ...p, user: u }))), ms);
+    return () => clearTimeout(t);
+  }, [state.user]);
+
+  // Sync logout across tabs
+  useEffect(() => {
+    const handler = (e) => { if (e.key === 'logout') logout(); };
+    window.addEventListener('storage', handler);
+    return () => window.removeEventListener('storage', handler);
+  }, []);
+
+  const login = async (creds) => {
+    setState(p => ({ ...p, status: 'verifying' }));
+    const { user, mfaRequired } = await api.login(creds);
+    if (mfaRequired) return setState(p => ({ ...p, status: 'mfa-required' }));
+    setState({ user, status: 'authenticated' });
+  };
+
+  return &lt;AuthContext.Provider value={{ ...state, login, logout }}&gt;{children}&lt;/AuthContext.Provider&gt;;
+};
+
+// ProtectedRoute.tsx
+const ProtectedRoute = ({ children, requiredRole }) => {
+  const { status, user } = useAuth();
+  if (status === 'loading') return &lt;FullPageSpinner /&gt;;
+  if (status !== 'authenticated') return &lt;Navigate to="/login" state={{ from: location }} /&gt;;
+  if (requiredRole && !user.roles.includes(requiredRole)) return &lt;Forbidden /&gt;;
+  return children;
+};</div>
+    </div>
+  </div>
+</div>
+
+<script>
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('[id^="tab-"]').forEach(p => p.classList.add('hidden'));
+  event.currentTarget.classList.add('active');
+  document.getElementById('tab-' + name).classList.remove('hidden');
+}
+</script>
